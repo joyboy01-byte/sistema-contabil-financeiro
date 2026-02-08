@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Sistema Contábil Financeiro</title>
+...
+</head>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI', Arial, sans-serif; }
+  body { background: #0f172a; color:#fff; padding:20px; }
+  h1 { text-align:center; color:#38bdf8; margin-bottom:25px; }
+
+  .container { max-width:1000px; margin:0 auto; display:flex; flex-direction:column; gap:20px; }
+
+  /* Cartões */
+  .card {
+    background:#1e293b;
+    border-radius:12px;
+    padding:20px;
+    box-shadow:0 4px 15px rgba(0,0,0,0.5);
+  }
+
+  .card h2 {
+    display:flex; align-items:center; gap:10px;
+    margin-bottom:15px; font-size:20px; color:#38bdf8;
+  }
+
+  input { width:100%; padding:10px; border-radius:6px; border:none; margin-bottom:10px; font-size:15px; }
+  button { width:100%; padding:12px; background:#38bdf8; color:#000; font-weight:bold; border:none; border-radius:6px; cursor:pointer; transition:.3s; margin-bottom:10px; }
+  button:hover { background:#0ea5e9; }
+
+  .resultado { margin-top:10px; font-size:18px; color:#22c55e; }
+
+  /* Gráficos */
+  canvas { background:#0f172a; border-radius:10px; margin-top:10px; }
+
+  /* Resumo Consolidado */
+  .resumo {
+    background:#111827; padding:20px; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,0.4);
+  }
+  .resumo h2 { color:#facc15; display:flex; align-items:center; gap:10px; }
+  .resumo div { margin-top:8px; font-size:16px; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="container">
+
+  <h1>Sistema Contábil Financeiro </h1>
+
+  <!-- Resumo Consolidado -->
+  <div class="resumo">
+    <h2>📋 Resumo Consolidado</h2>
+    <div id="resumoPreco">Preço de Venda: -</div>
+    <div id="resumoLucro">Lucro: -</div>
+    <div id="resumoFluxo">Fluxo de Caixa: -</div>
+    <div id="resumoJuros">Juros Compostos: -</div>
+    <div id="resumoEquilibrio">Ponto de Equilíbrio: -</div>
+  </div>
+
+  <!-- Preço de Venda -->
+  <div class="card" style="border-top:4px solid #0ea5e9;">
+    <h2>💰 Preço de Venda Ideal</h2>
+    <input type="number" id="custo" placeholder="Custo (R$)">
+    <input type="number" id="margem" placeholder="Margem de Lucro (%)">
+    <button onclick="precoVenda()">Calcular</button>
+    <div class="resultado" id="res1"></div>
+  </div>
+
+  <!-- Lucro -->
+  <div class="card" style="border-top:4px solid #22c55e;">
+    <h2>📊 Lucro</h2>
+    <input type="number" id="receita" placeholder="Receita (R$)">
+    <input type="number" id="despesa" placeholder="Despesas (R$)">
+    <button onclick="lucro()">Calcular</button>
+    <div class="resultado" id="res2"></div>
+    <canvas id="graficoLucro" height="150"></canvas>
+  </div>
+
+  <!-- Fluxo de Caixa -->
+  <div class="card" style="border-top:4px solid #8b5cf6;">
+    <h2>💵 Fluxo de Caixa Mensal</h2>
+    <input type="number" id="fc_receita" placeholder="Receita (R$)">
+    <input type="number" id="fc_fixa" placeholder="Despesas Fixas (R$)">
+    <input type="number" id="fc_variavel" placeholder="Despesas Variáveis (R$)">
+    <button onclick="fluxoCaixa()">Calcular</button>
+    <div class="resultado" id="fc_resultado"></div>
+    <canvas id="graficoFluxo" height="150"></canvas>
+  </div>
+
+  <!-- Juros Compostos -->
+  <div class="card" style="border-top:4px solid #f97316;">
+    <h2>📈 Juros Compostos</h2>
+    <input type="number" id="capital" placeholder="Capital Inicial (R$)">
+    <input type="number" id="taxa" placeholder="Taxa de Juros (%)">
+    <input type="number" id="meses" placeholder="Meses">
+    <button onclick="juros()">Calcular</button>
+    <div class="resultado" id="res3"></div>
+    <canvas id="graficoJuros" height="150"></canvas>
+  </div>
+
+  <!-- Ponto de Equilíbrio -->
+  <div class="card" style="border-top:4px solid #94a3b8;">
+    <h2>⚖️ Ponto de Equilíbrio</h2>
+    <input type="number" id="pe_fixo" placeholder="Custos Fixos (R$)">
+    <input type="number" id="pe_preco" placeholder="Preço de Venda (R$)">
+    <input type="number" id="pe_variavel" placeholder="Custo Variável por Unidade (R$)">
+    <button onclick="pontoEquilibrio()">Calcular</button>
+    <div class="resultado" id="res_pe"></div>
+  </div>
+
+</div>
+
+<script>
+  // ==== Funções ====
+
+  function atualizarResumo() {
+    document.getElementById("resumoPreco").innerText = "Preço de Venda: " + (document.getElementById("res1").innerText || "-");
+    document.getElementById("resumoLucro").innerText = "Lucro: " + (document.getElementById("res2").innerText || "-");
+    document.getElementById("resumoFluxo").innerText = "Fluxo de Caixa: " + (document.getElementById("fc_resultado").innerText || "-");
+    document.getElementById("resumoJuros").innerText = "Juros Compostos: " + (document.getElementById("res3").innerText || "-");
+    document.getElementById("resumoEquilibrio").innerText = "Ponto de Equilíbrio: " + (document.getElementById("res_pe").innerText || "-");
+  }
+
+  // Preço de Venda
+  function precoVenda() {
+    let custo = parseFloat(document.getElementById("custo").value);
+    let margem = parseFloat(document.getElementById("margem").value)/100;
+    let preco = custo / (1 - margem);
+    document.getElementById("res1").innerHTML = "R$ " + preco.toFixed(2);
+    atualizarResumo();
+  }
+
+  // Lucro
+  let graficoLucroChart;
+  function lucro() {
+    let receita = parseFloat(document.getElementById("receita").value);
+    let despesa = parseFloat(document.getElementById("despesa").value);
+    let lucroVal = receita - despesa;
+    document.getElementById("res2").innerHTML = "R$ " + lucroVal.toFixed(2);
+    atualizarResumo();
+
+    const ctx = document.getElementById("graficoLucro").getContext("2d");
+    if(graficoLucroChart) graficoLucroChart.destroy();
+    graficoLucroChart = new Chart(ctx, {
+      type:'bar',
+      data:{ labels:['Receita','Despesa'], datasets:[{data:[receita,despesa], backgroundColor:['#22c55e','#ef4444']}] },
+      options:{ responsive:true, plugins:{legend:{display:false}} }
+    });
+  }
+
+  // Fluxo de Caixa
+  let graficoFluxoChart;
+  function fluxoCaixa() {
+    let receita = parseFloat(document.getElementById("fc_receita").value);
+    let fixa = parseFloat(document.getElementById("fc_fixa").value);
+    let variavel = parseFloat(document.getElementById("fc_variavel").value);
+    let despesas = fixa + variavel;
+    let saldo = receita - despesas;
+    document.getElementById("fc_resultado").innerHTML = 
+      "Despesas: R$ " + despesas.toFixed(2) + " | Saldo: R$ " + saldo.toFixed(2);
+    atualizarResumo();
+
+    const ctx = document.getElementById("graficoFluxo").getContext("2d");
+    if(graficoFluxoChart) graficoFluxoChart.destroy();
+    graficoFluxoChart = new Chart(ctx, {
+      type:'bar',
+      data:{ labels:['Despesas','Saldo'], datasets:[{data:[despesas,saldo], backgroundColor:['#ef4444','#22c55e']}] },
+      options:{ responsive:true, plugins:{legend:{display:false}} }
+    });
+  }
+
+  // Juros Compostos
+  let graficoJurosChart;
+  function juros() {
+    let capital = parseFloat(document.getElementById("capital").value);
+    let taxa = parseFloat(document.getElementById("taxa").value)/100;
+    let meses = parseInt(document.getElementById("meses").value);
+    let montante = capital * Math.pow(1+taxa, meses);
+    document.getElementById("res3").innerHTML = "R$ " + montante.toFixed(2);
+    atualizarResumo();
+
+    // Evolução
+    let valores=[]; for(let i=0;i<=meses;i++){valores.push(capital*Math.pow(1+taxa,i));}
+    const ctx = document.getElementById("graficoJuros").getContext("2d");
+    if(graficoJurosChart) graficoJurosChart.destroy();
+    graficoJurosChart = new Chart(ctx, {
+      type:'line',
+      data:{ labels:Array.from({length:meses+1},(_,i)=>i+1), datasets:[{label:'Montante', data:valores, borderColor:'#22c55e', fill:false, tension:0.3}] },
+      options:{ responsive:true, plugins:{legend:{display:false}}, scales:{x:{title:{display:true,text:'Meses'}}, y:{title:{display:true,text:'Valor (R$)'}}} }
+    });
+  }
+
+  // Ponto de Equilíbrio
+  function pontoEquilibrio() {
+    let fixo = parseFloat(document.getElementById("pe_fixo").value);
+    let preco = parseFloat(document.getElementById("pe_preco").value);
+    let variavel = parseFloat(document.getElementById("pe_variavel").value);
+    let qtde = fixo / (preco - variavel);
+    document.getElementById("res_pe").innerHTML = qtde.toFixed(2) + " unidades";
+    atualizarResumo();
+  }
+</script>
+</body>
+</html>
